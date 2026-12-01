@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model UserSettings {
+  userId         String  @id
+  timezone       String  @default("Europe/Berlin")
+  detectionOptIn Boolean @default(true)
+}
+
+model GuildConfig {
+  guildId            String    @id
+  // Reminder
+  detectionChannels  String    @default("[]")
+  teamRoleId         String?
+  reportChannelId    String?
+  lastReportAt       DateTime?
+  // Tickets
+  ticketStaffRoleId  String?
+  ticketLogChannelId String?
+  ticketCounter      Int       @default(0)
+  inactivityHours    Int       @default(48)
+  autoCloseHours     Int       @default(24)
+  // Anti-Nuke
+  antiNukeEnabled    Boolean   @default(false)
+  nukeLogChannelId   String?
+  nukePunishment     String    @default("strip")
+  nukeThresholds     String    @default("{}")
+  nukeWhitelist      String    @default("[]")
+}
+
+model Reminder {
+  id             Int       @id @default(autoincrement())
+  userId         String
+  guildId        String?
+  createdBy      String
+  title          String
+  description    String?
+  dueAt          DateTime
+  priority       String    @default("normal")
+  repeat         String    @default("none")
+  status         String    @default("open")
+  teamTask       Boolean   @default(false)
+  lastNotifiedAt DateTime?
+  nagCount       Int       @default(0)
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([status, dueAt])
+  @@index([userId, status])
+  @@index([guildId, teamTask, status])
+}
+
+model PendingCommitment {
+  messageId       String    @id
+  userId          String
+  guildId         String
+  channelId       String
+  content         String
+  suggestedDue    DateTime?
+  suggestedRepeat String    @default("none")
+  createdAt       DateTime  @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model TicketCategory {
+  id          Int     @id @default(autoincrement())
+  guildId     String
+  key         String
+  label       String
+  emoji       String
+  description String
+  questions   String
+  staffRoleId String?
+  parentId    String?
+
+  @@unique([guildId, key])
+}
+
+model Ticket {
+  id              Int       @id @default(autoincrement())
+  guildId         String
+  number          Int
+  channelId       String    @unique
+  creatorId       String
+  categoryKey     String
+  claimedBy       String?
+  priority        String    @default("normal")
+  status          String    @default("open")
+  answers         String    @default("[]")
+  createdAt       DateTime  @default(now())
+  closedAt        DateTime?
+  closedBy        String?
+  lastActivityAt  DateTime  @default(now())
+  warnedAt        DateTime?
+  firstResponseAt DateTime?
+  rating          Int?
+
+  @@unique([guildId, number])
+  @@index([guildId, status])
+}
